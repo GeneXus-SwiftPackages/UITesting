@@ -1067,7 +1067,7 @@ fileprivate func _elementTypeDisambiguator(for elementTypes: Array<XCUIElement.E
 	}
 }
 
-fileprivate enum GXAccessibilityTag: String {
+internal enum GXAccessibilityTag: String {
 	case root = "Root"
 	case loadingCell = "LoadingCell"
 	case moreAction = "MoreAction"
