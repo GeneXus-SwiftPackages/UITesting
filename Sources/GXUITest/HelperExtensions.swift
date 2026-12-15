@@ -40,11 +40,15 @@ internal extension XCUIElement {
 		windowCenterCoordinate.tap()
 	}
 	
-	private func tapContextMenuItem(_ menuItem: String, required: Bool = true) {
+	private func tapContextMenuItem(_ menuItem: String, required: Bool = true, waitBeforeDismiss: TimeInterval = 0) {
 		let menuItems = XCUIApplication().menuItems
 		let menuItemElement = menuItems[menuItem]
 		if !menuItemElement.exists {
 			if menuItems.firstMatch.exists {
+				if waitBeforeDismiss > 0, menuItemElement.waitForExistence(timeout: waitBeforeDismiss) {
+					menuItemElement.tap()
+					return
+				}
 				tap() /// Dismiss existing context menu if it does not include the menuItemElement
 			}
 			let longPressDuration: TimeInterval = 1.0
@@ -73,6 +77,7 @@ internal extension XCUIElement {
 			tap()
 			usePasteboard = !gxHasKeyboardFocus
 		}
+		var hasSelectedAll = false
 		if mayHaveNonEmptyText {
 			var useSelectAll = true
 			if !usePasteboard {
@@ -87,12 +92,13 @@ internal extension XCUIElement {
 			}
 			if useSelectAll {
 				tapContextMenuItem("Select All", required: false) /// "Select All" menu item may not be displayed if text element was actually empty
+				hasSelectedAll = true
 			}
 		}
 		if usePasteboard {
 			/// Avoids 'Neither element nor any descendant has keyboard focus' on typeText(_:)
 			UIPasteboard.general.string = text
-			tapContextMenuItem("Paste")
+			tapContextMenuItem("Paste", waitBeforeDismiss: hasSelectedAll ? 1.0 : 0)
 		}
 		else {
 			typeText(text)
