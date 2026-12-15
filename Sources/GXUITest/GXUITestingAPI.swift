@@ -851,7 +851,7 @@ fileprivate let _textInputElementTypes: Array<XCUIElement.ElementType> = [.textF
 internal func _waitMilliseconds(_ milliseconds: Int) { _waitSeconds(Double(milliseconds) / 1000.0) }
 fileprivate func _waitSeconds(_ seconds: TimeInterval) { Thread.sleep(forTimeInterval: seconds) }
 
-fileprivate func _applyControlNameCasing(_ name: String) -> String {
+internal func _applyControlNameCasing(_ name: String) -> String {
 	guard !name.isEmpty else { return name }
 	let head = name.prefix(1).uppercased()
 	let tail = name.dropFirst().lowercased()
@@ -887,7 +887,7 @@ fileprivate func _findContextElement(_ context: String?, root: XCUIElement = XCU
 	return searchRoot
 }
 
-fileprivate func _findItemIndex(in text: String) -> Int? {
+internal func _findItemIndex(in text: String) -> Int? {
 	guard let regExp = try? NSRegularExpression(pattern: "^item\\(([0-9]+)\\)$",
 												options: .caseInsensitive),
 		  let result = regExp.firstMatch(in: text,
@@ -903,7 +903,7 @@ fileprivate func _findItemIndex(in text: String) -> Int? {
 	return Int(match)
 }
 
-fileprivate enum ElementSearchIdentifier {
+internal enum ElementSearchIdentifier {
 	case controlName(String, root: Bool = false)
 	case visibleText(String)
 	
@@ -1067,7 +1067,7 @@ fileprivate func _elementTypeDisambiguator(for elementTypes: Array<XCUIElement.E
 	}
 }
 
-fileprivate enum GXAccessibilityTag: String {
+internal enum GXAccessibilityTag: String {
 	case root = "Root"
 	case loadingCell = "LoadingCell"
 	case moreAction = "MoreAction"
