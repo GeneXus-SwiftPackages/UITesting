@@ -1092,13 +1092,36 @@ fileprivate func _findApplicationBarElement(_ searchIds: [ElementSearchIdentifie
 	let appBar = _applicationBarQuery()
 	var controlElement = _findElement(searchIds, searchRoot: .second(appBar), elementTypes: elementTypes, timeout: 0)
 	if controlElement == nil {
-		/// Low priority actions may not be present directly on screen, they may appear in an action sheet after tapping the "more" button
-		let moreActionsButton = appBar.descendants(matching: .button).matching(identifier: GXAccessibilityTag.moreAction.tagString).firstMatch
-		if moreActionsButton.exists {
+		/// Low priority actions may not be present directly on screen, they may appear after tapping the "more" (overflow) button
+		let moreActionsButton: XCUIElement? = {
+			let moreActionIdentifiers = ["OverflowBarButtonItem", "TopOverflowBarButtonItem", GXAccessibilityTag.moreAction.tagString]
+			if let buttonById = moreActionIdentifiers.compactMapFirst(transform: { identifier in
+				let button = appBar.descendants(matching: .button).matching(identifier: identifier).firstMatch
+				return button.exists ? button : nil
+			}) {
+				return buttonById
+			}
+			/// Since iOS 26 (Liquid Glass) the app bar uses the system overflow button, which has no GeneXus identifier and is exposed by its "More" label
+			return _findElement(ElementSearchIdentifier.target("More"), searchRoot: .second(appBar), timeout: 0)
+		}()
+		if let moreActionsButton {
 			moreActionsButton.tap()
-			let sheetElement = XCUIApplication().sheets.firstMatch
-			if sheetElement.exists {
-				controlElement = _findElement(searchIds, searchRoot: sheetElement, elementTypes: elementTypes, timeout: 0)
+			/// The overflow actions are presented either in a legacy action sheet or, since iOS 26
+			/// (Liquid Glass), in a collection-view popover. Search within that container only — never the
+			/// whole app — so a same-named control elsewhere cannot be matched. A GeneXus grid can also be a
+			/// collection view, but grids carry a GeneXus accessibility identifier whereas the overflow
+			/// collection view has none, so the collection-view lookup is restricted to the one without an
+			/// identifier. (XCUIApplication.menus is intentionally not used: on iOS it refers to the macOS
+			/// menu bar, not to context menus.)
+			let application = XCUIApplication()
+			let overflowContainers: [XCUIElementQuery] = [
+				application.sheets,
+				application.collectionViews.matching(NSPredicate(format: "identifier == ''")),
+			]
+			for overflowContainer in overflowContainers where controlElement == nil {
+				if overflowContainer.firstMatch.waitForExistence(timeout: 1) {
+					controlElement = _findElement(searchIds, searchRoot: .second(overflowContainer), elementTypes: elementTypes, timeout: 0)
+				}
 			}
 		}
 		if controlElement == nil, timeout > 0 {
