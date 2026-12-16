@@ -26,16 +26,26 @@ internal extension XCUIElement {
 	
 	private func dismissKeyboard() {
 		/// Based on documented example: https://developer.apple.com/documentation/xctest/grouping-tests-into-substeps-with-activities#Organize-Long-Test-Methods-into-Substeps
+		let application = XCUIApplication()
 		let centerVector = CGVector(dx: 0.5, dy: 0.5)
-		let window = XCUIApplication().children(matching: .window).firstMatch
+		let window = application.children(matching: .window).firstMatch
 		let windowCenterCoordinate = window.coordinate(withNormalizedOffset: centerVector)
 		if #available(iOS 26, tvOS 26, watchOS 26, visionOS 26, *) {
-			/// On iOS 26 with Liquid Glass design, if the target coordinate is within the element frame, it does not dismiss the keyboard. Tap on the bottom rigth corner as a WA.
-			guard !frame.contains(windowCenterCoordinate.screenPoint) else {
-				let cornerVector = CGVector(dx: 1, dy: 1)
-				coordinate(withNormalizedOffset: cornerVector).tap()
-				return
+			/// On iOS 26 (Liquid Glass) the window centre may be occupied by another control (e.g. a combo),
+			/// so tapping it could open that control's selector instead of dismissing the keyboard.
+			/// Dismiss by tapping the edited field's own label: GeneXus wraps each attribute in a
+			/// "<control>:-gx:Root:-:" container holding a label StaticText alongside the control, so the label
+			/// is located through that container regardless of its position (left/top/...) or layout direction.
+			/// Fall back to the field's own corner if the label cannot be located.
+			let containerIdentifier = identifier + GXAccessibilityTag.root.tagString
+			let fieldLabel = application.descendants(matching: .other).matching(identifier: containerIdentifier).firstMatch.staticTexts.firstMatch
+			if fieldLabel.exists {
+				fieldLabel.tap()
 			}
+			else {
+				coordinate(withNormalizedOffset: CGVector(dx: 1, dy: 1)).tap()
+			}
+			return
 		}
 		windowCenterCoordinate.tap()
 	}
