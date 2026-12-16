@@ -124,7 +124,7 @@ internal extension CGImage {
 	}
 }
 
-private extension UIImage.Orientation {
+internal extension UIImage.Orientation {
 	var isLandscape: Bool {
 		switch self {
 		case .left, .right, .leftMirrored, .rightMirrored:

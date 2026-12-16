@@ -47,7 +47,7 @@ extension UIImage {
 	}
 }
 
-private extension UIImage {
+internal extension UIImage {
 	func perceptuallyCompare(toFiduciary fiduciary: CIImage, pixelPrecision: Double = PIXEL_THRESHOLD, perceptualPrecision: Double = DELTA_E_THRESHOLD) throws(GXUITestError) -> Bool {
 		guard let rawDeltaE = try self.cie94(fiduciary: fiduciary) else { return false }
 		
@@ -86,7 +86,7 @@ private extension UIImage {
 	}
 }
 
-private extension CIImage {
+internal extension CIImage {
 	func thresholdedImage(threshold: Float) throws(GXUITestError) -> CIImage {
 		var threasholdedImage: CIImage
 		do {
